@@ -20,7 +20,8 @@ if [ "${1:-}" = "--remove" ]; then MODE="remove"; REF="${2:-}"
 else REF="${1:-}"; [ "${2:-}" = "--apply" ] && MODE="apply"; fi
 [ -n "$REF" ] || die "usage: install.sh <handle>/<bundle> [--apply] | --remove <handle>/<bundle>"
 HANDLE="${REF%%/*}"; BUNDLE="${REF#*/}"
-{ [ -n "$HANDLE" ] && [ -n "$BUNDLE" ] && [ "$HANDLE/$BUNDLE" = "$REF" ]; } || die "address must be <handle>/<bundle>, got: $REF"
+{ [ -n "$HANDLE" ] && [ -n "$BUNDLE" ] && [ "$HANDLE/$BUNDLE" = "$REF" ] && [ "${BUNDLE#*/}" = "$BUNDLE" ]; } \
+  || die "address must be exactly <handle>/<bundle>, got: $REF"
 CBASE="$ROOT/contributors/$HANDLE"
 BFILE="$CBASE/bundles/$BUNDLE.json"
 [ -f "$BFILE" ] || die "no bundle: $BFILE"
