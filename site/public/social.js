@@ -12,6 +12,12 @@ export function gcCounterUrl(code, path) {
   return `https://${code}.goatcounter.com/counter/${encodeURIComponent(path)}.json`;
 }
 
+// GoatCounter stores paths without a trailing slash (except root "/"); Astro
+// serves pages with one, so match the stored form before querying the counter.
+export function gcPath(path) {
+  return path.length > 1 ? path.replace(/\/+$/, '') : path;
+}
+
 function resolveCode() {
   const el = document.querySelector('[data-goatcounter]');
   return el ? parseCode(el.getAttribute('data-goatcounter')) : null;
@@ -21,7 +27,7 @@ async function fillCounts(code) {
   if (!code) return; // placeholder CODE or none → leave chips hidden
   for (const el of document.querySelectorAll('[data-count]')) {
     try {
-      const res = await fetch(gcCounterUrl(code, location.pathname));
+      const res = await fetch(gcCounterUrl(code, gcPath(location.pathname)));
       if (!res.ok) continue;
       const data = await res.json();
       if (data && data.count) {

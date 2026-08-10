@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCode, gcCounterUrl } from '../public/social.js';
+import { parseCode, gcCounterUrl, gcPath } from '../public/social.js';
 
 test('parseCode extracts a real code', () => {
   assert.equal(parseCode('https://myloadout.goatcounter.com/count'), 'myloadout');
@@ -17,4 +17,11 @@ test('gcCounterUrl builds a percent-encoded counter URL', () => {
     gcCounterUrl('abc', '/loadout/@me/hooks/x'),
     'https://abc.goatcounter.com/counter/%2Floadout%2F%40me%2Fhooks%2Fx.json'
   );
+});
+
+test('gcPath strips the trailing slash to match GoatCounter storage', () => {
+  assert.equal(gcPath('/loadout/compare/'), '/loadout/compare');
+  assert.equal(gcPath('/loadout/'), '/loadout');
+  assert.equal(gcPath('/loadout/@me/x'), '/loadout/@me/x');
+  assert.equal(gcPath('/'), '/');
 });
