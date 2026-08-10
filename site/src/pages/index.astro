@@ -1,18 +1,33 @@
 ---
 import Base from '../layouts/Base.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import CategoryDot from '../components/CategoryDot.astro';
 import { getItems } from '../lib/content.js';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const items = getItems();
 const allTags = [...new Set(items.flatMap(i => i.bundles))].sort();
+const byCat = {};
+for (const i of items) byCat[i.category] = (byCat[i.category] ?? 0) + 1;
+const legend = Object.entries(byCat).sort((a, b) => a[0].localeCompare(b[0]));
 ---
 <Base title="Browse">
   <main>
+    <Breadcrumb segments={[{ label: 'browse' }]} />
     <header class="hero">
       <h1>loadout</h1>
       <p>Browse and remix Claude Code setups.</p>
     </header>
 
-    <input id="q" class="search" type="search" placeholder="Search setups…" />
+    <div class="legend">
+      {legend.map(([cat, n]) => (
+        <span class="legend-item"><CategoryDot category={cat} /><b>{n}</b></span>
+      ))}
+    </div>
+
+    <div class="search-wrap">
+      <input id="q" class="search" type="search" placeholder="Search setups…  ·  press /" />
+      <span class="search-caret" aria-hidden="true"></span>
+    </div>
     <div class="tags" id="tagbar">
       {allTags.map(t => <button class="chip" data-tag={t}>{t}</button>)}
     </div>
@@ -22,7 +37,7 @@ const allTags = [...new Set(items.flatMap(i => i.bundles))].sort();
         <li class="card" data-name={i.name.toLowerCase()}
             data-cat={i.category} data-tags={i.bundles.join(' ')}>
           <a href={`${base}${i.url}`}>
-            <span class="cat">{i.category}</span>
+            <CategoryDot category={i.category} />
             <h3>{i.name}</h3>
             <span class="by">@{i.handle}</span>
           </a>
@@ -31,6 +46,13 @@ const allTags = [...new Set(items.flatMap(i => i.bundles))].sort();
     </ul>
     <p class="muted" id="empty" hidden>No setups match.</p>
   </main>
+
+  <style>
+    .legend { display:flex; flex-wrap:wrap; gap:.5rem 1.1rem; margin:.4rem 0 1.3rem;
+      font-family:var(--mono); font-size:.8rem; }
+    .legend-item { display:inline-flex; align-items:center; gap:.35rem; }
+    .legend-item b { font-weight:600; color:var(--text); font-variant-numeric:tabular-nums; }
+  </style>
 
   <script is:inline>
     const q = document.getElementById('q');
@@ -57,5 +79,12 @@ const allTags = [...new Set(items.flatMap(i => i.bundles))].sort();
       }
       empty.hidden = shown !== 0;
     }
+    // '/' and ⌘K / Ctrl-K focus the search: ⌘K always; '/' unless already typing.
+    document.addEventListener('keydown', e => {
+      const cmdK = (e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey);
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      const slash = e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(tag);
+      if (cmdK || slash) { e.preventDefault(); q.focus(); }
+    });
   </script>
 </Base>
