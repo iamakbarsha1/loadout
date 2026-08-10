@@ -1,0 +1,41 @@
+---
+import Base from '../layouts/Base.astro';
+import { getItems } from '../lib/content.js';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const items = getItems();
+// install line: prefer plugin marketplace form; fall back to a doc pointer
+function installLine(i) {
+  if (i.category === 'plugin' && i.sourceUrl?.startsWith('https://github.com/'))
+    return `/plugin marketplace add ${i.sourceUrl.replace('https://github.com/', '')}`;
+  return `# ${i.category}: ${i.name} — see ${base}${i.url}`;
+}
+---
+<Base title="Compare & remix">
+  <main>
+    <a class="back" href={base + '/'}>← browse</a>
+    <h1>Compare &amp; remix</h1>
+    <p class="muted">Select items to assemble a combined install block.</p>
+    <ul class="grid">
+      {items.map(i => (
+        <li class="card">
+          <label>
+            <input type="checkbox" class="pick" data-line={installLine(i)} />
+            <span class="cat">{i.category}</span> {i.name} <span class="by">@{i.handle}</span>
+          </label>
+        </li>
+      ))}
+    </ul>
+    <h2>Remix</h2>
+    <pre id="out" class="remix">Select items above…</pre>
+  </main>
+
+  <script is:inline>
+    const out = document.getElementById('out');
+    const picks = [...document.querySelectorAll('.pick')];
+    for (const p of picks) p.addEventListener('change', render);
+    function render() {
+      const lines = picks.filter(p => p.checked).map(p => p.dataset.line);
+      out.textContent = lines.length ? lines.join('\n') : 'Select items above…';
+    }
+  </script>
+</Base>
