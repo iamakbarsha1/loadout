@@ -1,11 +1,15 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import matter from 'gray-matter';
 import MarkdownIt from 'markdown-it';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../../..');
-const CONTRIB = join(ROOT, 'contributors');
+// Vite bundles this module at build time, so import.meta.url can't locate the
+// contributors/ dir. Anchor on cwd instead: npm build/test both run from site/,
+// so contributors/ is one level up. Fall back to cwd/contributors for safety.
+const CONTRIB = [
+  join(process.cwd(), '..', 'contributors'),
+  join(process.cwd(), 'contributors'),
+].find(existsSync) ?? join(process.cwd(), '..', 'contributors');
 
 // html:false escapes raw HTML; default validateLink blocks javascript:/vbscript:/data:
 const md = new MarkdownIt({ html: false, linkify: true, breaks: false });

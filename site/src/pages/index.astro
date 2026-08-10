@@ -1,4 +1,61 @@
 ---
 import Base from '../layouts/Base.astro';
+import { getItems } from '../lib/content.js';
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const items = getItems();
+const allTags = [...new Set(items.flatMap(i => i.bundles))].sort();
 ---
-<Base title="Home"><main><h1>loadout</h1></main></Base>
+<Base title="Browse">
+  <main>
+    <header class="hero">
+      <h1>loadout</h1>
+      <p>Browse and remix Claude Code setups.</p>
+    </header>
+
+    <input id="q" class="search" type="search" placeholder="Search setups…" />
+    <div class="tags" id="tagbar">
+      {allTags.map(t => <button class="chip" data-tag={t}>{t}</button>)}
+    </div>
+
+    <ul class="grid" id="cards">
+      {items.map(i => (
+        <li class="card" data-name={i.name.toLowerCase()}
+            data-cat={i.category} data-tags={i.bundles.join(' ')}>
+          <a href={`${base}${i.url}`}>
+            <span class="cat">{i.category}</span>
+            <h3>{i.name}</h3>
+            <span class="by">@{i.handle}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <p class="muted" id="empty" hidden>No setups match.</p>
+  </main>
+
+  <script is:inline>
+    const q = document.getElementById('q');
+    const cards = [...document.querySelectorAll('#cards .card')];
+    const empty = document.getElementById('empty');
+    const active = new Set();
+    document.getElementById('tagbar').addEventListener('click', e => {
+      const b = e.target.closest('.chip'); if (!b) return;
+      const t = b.dataset.tag;
+      active.has(t) ? active.delete(t) : active.add(t);
+      b.classList.toggle('on'); apply();
+    });
+    q.addEventListener('input', apply);
+    function apply() {
+      const term = q.value.trim().toLowerCase();
+      let shown = 0;
+      for (const c of cards) {
+        const tags = c.dataset.tags.split(' ').filter(Boolean);
+        const okTerm = !term || c.dataset.name.includes(term) || c.dataset.cat.includes(term);
+        const okTags = active.size === 0 || [...active].every(t => tags.includes(t));
+        const vis = okTerm && okTags;
+        c.style.display = vis ? '' : 'none';
+        if (vis) shown++;
+      }
+      empty.hidden = shown !== 0;
+    }
+  </script>
+</Base>
