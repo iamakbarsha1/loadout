@@ -1,1 +1,4 @@
 staging/
+.secrets-denylist
+.scrub-waivers
+*.loadout.bak.*

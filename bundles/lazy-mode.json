@@ -1,0 +1,10 @@
+{
+  "name": "lazy-mode",
+  "description": "Lazy senior-dev + terse caveman output. Two Claude Code plugins whose bundled hooks auto-activate the modes.",
+  "plugins": [
+    { "add": "DietrichGebert/ponytail", "install": "ponytail@ponytail" },
+    { "add": "JuliusBrussee/caveman",   "install": "caveman@caveman" }
+  ],
+  "hooks": [],
+  "config": []
+}

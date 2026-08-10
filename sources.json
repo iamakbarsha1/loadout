@@ -1,0 +1,16 @@
+{
+  "entries": [
+    { "path": "CLAUDE.md",                         "category": "config", "sensitivity": "needs-scrub" },
+    { "path": "feedback.md",                        "category": "config", "sensitivity": "needs-scrub" },
+    { "path": "settings.json",                      "category": "config", "sensitivity": "needs-scrub" },
+    { "path": ".mcp.json",                          "category": "mcp",    "sensitivity": "needs-scrub" },
+    { "path": "seed-config-dirs.sh",                "category": "config", "sensitivity": "needs-scrub" },
+    { "path": "hooks/rtk-rewrite.sh",               "category": "hook",   "sensitivity": "needs-scrub" },
+    { "path": "hooks/block-dangerous-git.sh",       "category": "hook",   "sensitivity": "safe" },
+    { "path": "hooks/task-observer-activate.sh",    "category": "hook",   "sensitivity": "safe" },
+    { "path": "COMMANDS.md",                        "category": "config", "sensitivity": "safe" },
+    { "path": ".credentials.json",                  "category": "config", "sensitivity": "exclude" },
+    { "path": ".claude.json",                       "category": "config", "sensitivity": "exclude" },
+    { "path": "history.jsonl",                      "category": "config", "sensitivity": "exclude" }
+  ]
+}

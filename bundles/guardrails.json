@@ -1,0 +1,7 @@
+{
+  "name": "guardrails",
+  "description": "Safety rails: a PreToolUse hook that blocks dangerous git commands, plus a CLAUDE.md anti-slop writing rule.",
+  "plugins": [],
+  "hooks": ["block-dangerous-git"],
+  "config": ["stop-slop"]
+}
