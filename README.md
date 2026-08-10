@@ -15,28 +15,28 @@ Sibling project to [whetstone](https://github.com/iamakbarsha1/whetstone)
 
 ## Install a bundle
 
-Dry-run first (writes nothing, shows exactly what will change):
+Bundles are addressed as `<handle>/<bundle>`. Dry-run first (writes nothing, shows the plan):
 
 ```bash
-scripts/install.sh guardrails
+scripts/install.sh iamakbarsha1/guardrails
 ```
 
 Apply it:
 
 ```bash
-scripts/install.sh guardrails --apply
+scripts/install.sh iamakbarsha1/guardrails --apply
 ```
 
 Remove it:
 
 ```bash
-scripts/install.sh --remove guardrails
+scripts/install.sh --remove iamakbarsha1/guardrails
 ```
 
-For plugin bundles (`lazy-mode`), the installer prints the `/plugin` commands to
-paste into Claude Code. Requires `jq`. Every change to `settings.json` /
-`CLAUDE.md` is backed up (`*.loadout.bak.*`) and wrapped in `loadout:` markers so
-`--remove` is clean. macOS/Linux only.
+Every contributor's items live under `contributors/<handle>/`. Installs are namespaced
+per contributor: markers and copied hook scripts carry the handle, so two people can ship
+an identically-named hook and you can install or remove each independently. Requires `jq`;
+every change to `settings.json` / `CLAUDE.md` is backed up and reversible. macOS/Linux only.
 
 ## How the catalog is kept honest (for me)
 
