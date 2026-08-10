@@ -1,6 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import { getItems, getTombstones, renderMarkdown, safeLinkUrl } from '../../../lib/content.js';
+import SocialBar from '../../../components/SocialBar.astro';
 
 export function getStaticPaths() {
   const live = getItems().map(i => ({
@@ -35,6 +36,7 @@ const bodyHtml = item ? renderMarkdown(item.body) : '';
         <span class="cat">{item.category}</span>
         <h1>{item.name}</h1>
         {src && <p><a href={src} rel="noopener noreferrer">source ↗</a></p>}
+        <SocialBar shareTitle={item.name} copyText={item.body} />
         <div class="prose" set:html={bodyHtml} />
       </article>
     )}
