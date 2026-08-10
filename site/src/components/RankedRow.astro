@@ -1,0 +1,32 @@
+---
+import CategoryDot from './CategoryDot.astro';
+const {
+  rank = null, href = null, monogram = null, category = null,
+  name, handle = null, sub = null, count = null, countLabel = null,
+  meter = null, top = false, leaders = false, trend = false, path = null,
+} = Astro.props;
+const meterLabel = count != null ? `${count} ${countLabel ?? ''}`.trim() : (countLabel ?? 'count');
+---
+<li class:list={["rrow", { "rank-top": top }]} data-path={trend ? path : undefined}>
+  {(rank != null || trend) && (
+    <span class="rank" data-trend-rank={trend ? '' : undefined}>{rank}</span>
+  )}
+  {monogram ? (
+    <span class="mono-mark">{monogram}</span>
+  ) : category ? (
+    <CategoryDot category={category} />
+  ) : null}
+  <span class="rname">{href ? <a href={href}>{name}</a> : name}</span>
+  {handle && <span class="rhandle">@{handle}</span>}
+  {sub && <span class="rsub">{sub}</span>}
+  {leaders && <span class="leaders" aria-hidden="true"></span>}
+  {(count != null || trend) && (
+    <span class="rcount" data-trend-count={trend ? '' : undefined}>{trend ? '····' : count}</span>
+  )}
+  {(meter != null || trend) && (
+    <span class="meter" aria-label={meterLabel}>
+      <i data-trend-meter={trend ? '' : undefined} style={trend ? 'width:0' : `width:${Math.round(meter * 100)}%`}></i>
+    </span>
+  )}
+  <slot />
+</li>
