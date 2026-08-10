@@ -1,4 +1,8 @@
 staging/
+__pycache__/
 .secrets-denylist
 .scrub-waivers
 *.loadout.bak.*
+
+# local claude-mem export (personal memory data — never publish)
+.claude-mem-export/

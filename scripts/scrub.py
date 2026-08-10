@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Redact private values from a publish directory, then fail-closed re-scan.
 
-Usage: scrub.py <dir>
+Usage: scrub.py [--community] [--handle H] <dir>
+  --community  git-SHA-length hex and data-URI payloads are left intact and
+               reported advisory (non-fatal) instead of fatally redacted.
+  --handle H   the contributor's own GitHub handle is preserved as attribution
+               (never redacted, never a survivor); other handles still redact.
 Exit: 0 clean | 1 secret-shape survivor | 2 unwaived identity survivor
       | 3 .secrets-denylist literal found
 
@@ -93,6 +97,27 @@ PATTERNS = [(n, re.compile(rx), ph, k) for (n, rx, ph, k) in _P]
 # Literal placeholders (exclude backref replacements, which contain "\").
 PLACEHOLDERS = {ph for (_, _, ph, _) in _P if "\\" not in ph} | {"$HOME"}
 
+# --- community/advisory mode (opt-in; strict mode never touches these) ---
+# Two shapes are overwhelmingly legitimate content, not secrets. In --community
+# mode they are left INTACT (redacting a git SHA corrupts a real reference) and
+# reported as advisory (klass "identity", non-fatal), so the human confirms them
+# in submit's diff instead of the run hard-aborting.
+GIT_SHA = re.compile(r"\b[0-9a-f]{40}\b|\b[0-9a-f]{64}\b")   # full lowercase SHA-1/256 only
+DATA_URI = re.compile(r"data:[^;,\s]*;base64,[A-Za-z0-9+/]+={0,2}")
+# ponytail: advisory ceiling — a real 40/64-char lowercase-hex secret, or a
+# secret smuggled as a data-URI payload, is left intact client-side. Acceptable
+# ONLY because community mode is client-side advisory and strict CI re-scrub
+# (Phase 5) redacts them fatally, with a human reviewing every PR.
+_MASK = "￿CM{}￿"   # U+FFFF noncharacter: matched by no pattern, breaks runs
+
+
+def _sub_with(rx, ph, text, preserve):
+    """rx.sub(ph, text), but never rewrite a whole match equal to a preserved
+    handle. With an empty preserve set this is byte-for-byte the old rx.sub."""
+    if not preserve:
+        return rx.sub(ph, text)
+    return rx.sub(lambda m: m.group(0) if m.group(0) in preserve else m.expand(ph), text)
+
 
 def is_text(path):
     try:
@@ -110,9 +135,19 @@ def entropy(s):
     return -sum((c / n) * math.log2(c / n) for c in Counter(s).values())
 
 
-def redact(text):
+def redact(text, community=False, preserve=frozenset()):
+    masks = []
+    if community:
+        # Mask git-SHAs and data-URI payloads out before redaction so no pattern
+        # can rewrite them, then restore verbatim afterwards.
+        def _mask(m):
+            masks.append(m.group(0))
+            return _MASK.format(len(masks) - 1)
+        text = GIT_SHA.sub(_mask, DATA_URI.sub(_mask, text))
     for _, rx, ph, _ in PATTERNS:
-        text = rx.sub(ph, text)
+        text = _sub_with(rx, ph, text, preserve)
+    for idx, orig in enumerate(masks):
+        text = text.replace(_MASK.format(idx), orig)
     return text
 
 
@@ -136,17 +171,25 @@ def _looks_identifier(tok):
     return len(parts) >= 2 and all(p.isalpha() for p in parts)
 
 
-def rescan(text):
+def rescan(text, community=False, preserve=frozenset()):
     """Return list of (klass, name) survivors."""
     hits = []
+    scan = text
+    if community:
+        # Intact git-SHAs / data-URIs become advisory (identity) findings, and are
+        # removed from the text scanned for secrets so long-hex/base64-blob and the
+        # entropy backstop don't re-flag them as fatal.
+        hits += [("identity", "git-sha")] * len(GIT_SHA.findall(text))
+        hits += [("identity", "data-uri")] * len(DATA_URI.findall(text))
+        scan = GIT_SHA.sub(" ", DATA_URI.sub(" ", text))
     for name, rx, ph, klass in PATTERNS:
-        for m in rx.finditer(text):
-            if _is_redacted(m.group(0)):
+        for m in rx.finditer(scan):
+            if _is_redacted(m.group(0)) or m.group(0) in preserve:
                 continue
             hits.append((klass, name))
     # entropy backstop: long opaque runs the shape-regexes missed
-    for tok in re.findall(r"[A-Za-z0-9_\-+/]{20,}", text):
-        if tok.startswith("<REDACTED") or tok in PLACEHOLDERS or _looks_identifier(tok):
+    for tok in re.findall(r"[A-Za-z0-9_\-+/]{20,}", scan):
+        if tok.startswith("<REDACTED") or tok in PLACEHOLDERS or tok in preserve or _looks_identifier(tok):
             continue
         if entropy(tok) > 4.0:
             hits.append(("secret", "high-entropy"))
@@ -160,11 +203,39 @@ def _load_lines(env_var, default_name):
     return []
 
 
+def _usage():
+    print("usage: scrub.py [--community] [--handle H] <dir>", file=sys.stderr)
+
+
 def main():
-    if len(sys.argv) != 2:
-        print("usage: scrub.py <dir>", file=sys.stderr)
+    community = False
+    handle = None
+    positional = []
+    args = sys.argv[1:]
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--community":
+            community = True
+        elif a == "--handle":
+            i += 1
+            if i >= len(args):
+                _usage()
+                return 3
+            handle = args[i]
+        elif a.startswith("--handle="):
+            handle = a.split("=", 1)[1]
+        elif a.startswith("-"):
+            _usage()
+            return 3
+        else:
+            positional.append(a)
+        i += 1
+    if len(positional) != 1:
+        _usage()
         return 3
-    root = sys.argv[1]
+    root = positional[0]
+    preserve = frozenset([handle]) if handle else frozenset()
     denylist = _load_lines("LOADOUT_DENYLIST", ".secrets-denylist")
     waivers = set(_load_lines("LOADOUT_WAIVERS", ".scrub-waivers"))
 
@@ -183,7 +254,7 @@ def main():
                     worst = max(worst, 2)
                 continue
             text = open(fp, encoding="utf-8", errors="replace").read()
-            text = redact(text)
+            text = redact(text, community=community, preserve=preserve)
             open(fp, "w", encoding="utf-8").write(text)
             rel = os.path.relpath(fp, root)
             # denylist backstop (real values, out-of-band)
@@ -191,7 +262,7 @@ def main():
                 if val and val in text:
                     print(f"LEAK denylist {rel}", file=sys.stderr)
                     worst = max(worst, 3)
-            for klass, name in rescan(text):
+            for klass, name in rescan(text, community=community, preserve=preserve):
                 if klass == "identity" and f"{rel}:{name}" in waivers:
                     continue
                 print(f"LEAK {klass}:{name} {rel}", file=sys.stderr)
