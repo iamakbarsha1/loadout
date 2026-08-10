@@ -63,8 +63,16 @@ remove_config() { # $1=id
   [ -f "$CLAUDEMD" ] || return 0
   b="$(begin_marker "$BUNDLE" "$id")"; e="$(end_marker "$BUNDLE" "$id")"
   backup "$CLAUDEMD"
-  awk -v b="$b" -v e="$e" 'index($0,b){skip=1} skip==0{print} index($0,e){skip=0}' \
-    "$CLAUDEMD" > "$CLAUDEMD.tmp" && mv "$CLAUDEMD.tmp" "$CLAUDEMD"
+  # Drop the sentinel block AND the single blank separator apply_config emits
+  # before the begin marker, so the file is a byte-exact restore. One-line
+  # lookback: buffer each line, discard the buffered blank when begin appears.
+  awk -v b="$b" -v e="$e" '
+    function flush(){ if (have) { print prev; have=0 } }
+    index($0,b) { if (have && prev=="") have=0; else flush(); skip=1; next }
+    skip        { if (index($0,e)) skip=0; next }
+    { flush(); prev=$0; have=1 }
+    END { flush() }
+  ' "$CLAUDEMD" > "$CLAUDEMD.tmp" && mv "$CLAUDEMD.tmp" "$CLAUDEMD"
 }
 
 remove_hook() { # $1=id
@@ -72,9 +80,17 @@ remove_hook() { # $1=id
   [ -f "$SETTINGS" ] || return 0
   script="$(jq -r .script "$meta" 2>/dev/null || echo "")"
   backup "$SETTINGS"
-  jq --arg b "$BUNDLE" \
-    'if .hooks then .hooks |= with_entries(.value |= map(select(._loadout != $b))) else . end' \
-    "$SETTINGS" > "$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"
+  # Remove our _loadout-tagged groups, then drop any event array we emptied,
+  # then drop the hooks key itself if it is now empty — byte-exact restore.
+  jq --arg b "$BUNDLE" '
+    if has("hooks") then
+      .hooks |= ( to_entries
+                  | map(.value |= map(select(._loadout != $b)))
+                  | map(select(.value | length > 0))
+                  | from_entries )
+      | (if (.hooks | length) == 0 then del(.hooks) else . end)
+    else . end
+  ' "$SETTINGS" > "$SETTINGS.tmp" && mv "$SETTINGS.tmp" "$SETTINGS"
   [ -n "$script" ] && rm -f "$HOOKDIR/$script"
   [ -d "$HOOKDIR" ] && rmdir "$HOOKDIR" 2>/dev/null || true
 }
