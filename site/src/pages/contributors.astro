@@ -1,0 +1,61 @@
+---
+import Base from '../layouts/Base.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import RankedRow from '../components/RankedRow.astro';
+import { getContributorLeaderboard } from '../lib/content.js';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const contributors = getContributorLeaderboard();
+const totalContributors = contributors.length;
+const totalSetups = contributors.reduce((n, c) => n + c.counts.total, 0);
+
+const CAT_ORDER = ['config', 'hooks', 'mcp', 'plugins', 'skills'];
+
+function initials(name) {
+  const parts = String(name).trim().split(/\s+/).filter(Boolean);
+  const raw = parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] ?? '').slice(0, 2);
+  return raw.toUpperCase();
+}
+
+function countParts(counts) {
+  const known = CAT_ORDER.filter(k => counts.byCategory[k]);
+  const extra = Object.keys(counts.byCategory).filter(k => !CAT_ORDER.includes(k)).sort();
+  return [...known, ...extra].map(k => ({ label: k, n: counts.byCategory[k] }));
+}
+---
+<Base title="Contributors">
+  <main>
+    <Breadcrumb segments={[{ label: 'contributors' }]} />
+    <h1>Contributors</h1>
+
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-num">{totalContributors}</span>
+        <span class="stat-label">contributors</span>
+      </div>
+      <div class="stat">
+        <span class="stat-num">{totalSetups}</span>
+        <span class="stat-label">setups</span>
+      </div>
+    </div>
+
+    <ol class="ranked">
+      {contributors.map(c => (
+        <RankedRow
+          monogram={initials(c.displayName)}
+          name={c.displayName}
+          handle={c.handle}
+          href={`${base}/@${c.handle}`}
+          sub={c.bio}
+        >
+          <span class="countstrip">
+            {countParts(c.counts).map(p => (
+              <span class="cs-item">{p.label} <b>{p.n}</b></span>
+            ))}
+            <span class="cs-item cs-total">total <b>{c.counts.total}</b></span>
+          </span>
+        </RankedRow>
+      ))}
+    </ol>
+  </main>
+</Base>

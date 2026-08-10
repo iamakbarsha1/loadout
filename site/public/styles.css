@@ -145,3 +145,9 @@ footer.bot { max-width:960px; margin:2rem auto; padding:1.5rem; color:var(--mute
 .social .count { font-size:.85rem; color:var(--muted); }
 .social .chip { cursor:pointer; }
 .social .copywrap { display:inline; }
+
+/* contributors roster count strip (Task 4) */
+.countstrip { font-family: var(--mono); font-size: .8rem; color: var(--muted);
+  font-variant-numeric: tabular-nums; white-space: nowrap; }
+.countstrip .cs-item + .cs-item::before { content: " · "; color: var(--line); }
+.countstrip b { color: var(--text); font-weight: 600; }
