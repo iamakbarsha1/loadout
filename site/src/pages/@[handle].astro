@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import { getContributors } from '../lib/content.js';
+
+export function getStaticPaths() {
+  return getContributors().map(c => ({ params: { handle: c.handle }, props: { c } }));
+}
+const { c } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+<Base title={c.displayName}>
+  <main>
+    <a class="back" href={base + '/'}>← browse</a>
+    <h1>{c.displayName} <span class="by">@{c.handle}</span></h1>
+    <p>{c.bio}</p>
+    <ul class="links">
+      {c.links.map(l => <li><a href={l.url} rel="noopener noreferrer">{l.label}</a></li>)}
+    </ul>
+    <div class="tags">{c.tags.map(t => <span class="chip">{t}</span>)}</div>
+
+    {c.bundles.length > 0 && (
+      <>
+        <h2>Bundles</h2>
+        <ul class="grid">
+          {c.bundles.map(b => (
+            <li class="card"><h3>{b.name}</h3><p class="muted">{b.description}</p></li>
+          ))}
+        </ul>
+      </>
+    )}
+
+    <h2>Catalog</h2>
+    <ul class="grid">
+      {c.items.map(i => (
+        <li class="card">
+          <a href={base + i.url}>
+            <span class="cat">{i.category}</span><h3>{i.name}</h3>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </main>
+</Base>
