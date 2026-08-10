@@ -1,0 +1,11 @@
+{
+  "event": "PreToolUse",
+  "marker": "block-dangerous-git.sh",
+  "script": "block-dangerous-git.sh",
+  "group": {
+    "matcher": "Bash",
+    "hooks": [
+      { "type": "command", "command": "bash \"__HOOKDIR__/block-dangerous-git.sh\"" }
+    ]
+  }
+}

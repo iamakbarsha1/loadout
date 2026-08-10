@@ -1,0 +1,10 @@
+{
+  "event": "SessionStart",
+  "marker": "task-observer-activate.sh",
+  "script": "task-observer-activate.sh",
+  "group": {
+    "hooks": [
+      { "type": "command", "command": "bash \"__HOOKDIR__/task-observer-activate.sh\"" }
+    ]
+  }
+}
