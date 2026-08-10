@@ -67,6 +67,11 @@ export function getContributors() {
       ? readJSON(tombFile).map(t => ({ handle, ...t, url: `/@${handle}/${t.id}` }))
       : [];
 
+    // Per-contributor setup counts, derived from items (no new content files).
+    // byCategory holds only categories that have >=1 item.
+    const byCategory = {};
+    for (const it of items) byCategory[it.category] = (byCategory[it.category] ?? 0) + 1;
+
     return {
       handle,
       displayName: profile.displayName ?? handle,
@@ -74,6 +79,7 @@ export function getContributors() {
       links: (profile.links ?? []).filter(l => safeLinkUrl(l.url)),
       tags: profile.tags ?? [],
       bundles, items, tombstones,
+      counts: { total: items.length, byCategory },
     };
   });
 }
@@ -81,6 +87,29 @@ export function getContributors() {
 export const getItems = () => getContributors().flatMap(c => c.items);
 export const getBundles = () => getContributors().flatMap(c => c.bundles);
 export const getTombstones = () => getContributors().flatMap(c => c.tombstones);
+
+// Cap on trending candidates — must equal TREND_MAX in public/trending.js.
+export const TREND_MAX = 40;
+
+// Codepoint compare for deterministic, locale-independent tie-breaks.
+const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+// Contributors ranked by total setups (desc), ties broken by handle (asc).
+// getContributors() returns a fresh array, so the in-place sort is safe.
+export function getContributorLeaderboard() {
+  return getContributors().sort(
+    (a, b) => b.counts.total - a.counts.total || cmp(a.handle, b.handle)
+  );
+}
+
+// Trending candidates in a stable default order (category asc, then name asc)
+// so the pre-JS render and the CORS-blocked fallback are identical. Capped at
+// TREND_MAX. getItems() returns a fresh array, so the in-place sort is safe.
+export function getTrendingCandidates() {
+  return getItems()
+    .sort((a, b) => cmp(a.category, b.category) || cmp(a.name, b.name))
+    .slice(0, TREND_MAX);
+}
 
 export function buildSearchIndex() {
   return getItems().map(i => ({

@@ -1,0 +1,6 @@
+---
+const { category, label } = Astro.props;
+---
+<span class="catdot" data-cat={category}>
+  <span class="dot" aria-hidden="true"></span>{label ?? category}
+</span>

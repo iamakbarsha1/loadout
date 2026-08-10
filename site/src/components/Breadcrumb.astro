@@ -1,0 +1,13 @@
+---
+const { segments } = Astro.props;
+const root = import.meta.env.BASE_URL.replace(/\/$/, '');
+const all = [{ label: 'loadout', href: root + '/' }, ...segments];
+---
+<nav class="crumb" aria-label="Breadcrumb">
+  {all.map((s, i) => (
+    <>
+      {i > 0 && <span class="sep" aria-hidden="true">▸</span>}
+      {s.href ? <a href={s.href}>{s.label}</a> : <span aria-current="page">{s.label}</span>}
+    </>
+  ))}
+</nav>
