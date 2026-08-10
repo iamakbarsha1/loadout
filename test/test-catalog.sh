@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Every catalog item.md has required frontmatter; every hook has a valid snippet.json.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -10,11 +9,10 @@ while IFS= read -r item; do
   for key in name category source-url; do
     awk '/^---$/{n++; next} n==1' "$item" | grep -qE "^${key}:" || fail "$item: frontmatter missing '$key'"
   done
-done < <(find "$ROOT/catalog" -name item.md)
+done < <(find "$ROOT/contributors" -path '*/catalog/*' -name item.md)
 [ "$found" = 1 ] || fail "no catalog items found"
 
-# hook snippets valid + contain the __HOOKDIR__ token
-for meta in "$ROOT"/catalog/hooks/*/snippet.json; do
+for meta in "$ROOT"/contributors/*/catalog/hooks/*/snippet.json; do
   [ -e "$meta" ] || continue
   jq -e 'has("event") and has("marker") and has("script") and (.group.hooks|type=="array")' "$meta" >/dev/null \
     || fail "$meta: missing event/marker/script/group.hooks"

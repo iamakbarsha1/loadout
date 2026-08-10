@@ -1,12 +1,9 @@
 #!/usr/bin/env bash
-# Validates bundles/*.json and sources.json parse and have required keys.
-set -euo pipefail
+set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 fail() { echo "FAIL: $*" >&2; exit 1; }
-
 command -v jq >/dev/null || fail "jq not installed (required)"
 
-# sources.json
 sj="$ROOT/sources.json"
 [ -f "$sj" ] || fail "missing $sj"
 jq -e . "$sj" >/dev/null || fail "sources.json is not valid JSON"
@@ -14,9 +11,24 @@ jq -e '.entries | type == "array" and length > 0' "$sj" >/dev/null || fail "sour
 jq -e 'all(.entries[]; has("path") and has("category") and (.sensitivity | IN("safe","needs-scrub","exclude")))' "$sj" >/dev/null \
   || fail "each sources entry needs path, category, sensitivity in {safe,needs-scrub,exclude}"
 
-# bundles
+# profiles
 found=0
-for bj in "$ROOT"/bundles/*.json; do
+for pf in "$ROOT"/contributors/*/profile.json; do
+  [ -e "$pf" ] || continue
+  found=1
+  jq -e . "$pf" >/dev/null || fail "$pf is not valid JSON"
+  jq -e 'has("handle") and has("displayName") and has("bio") and (.links|type=="array") and (.tags|type=="array")' "$pf" >/dev/null \
+    || fail "$pf missing required keys (handle, displayName, bio, links[], tags[])"
+  dir="$(basename "$(dirname "$pf")")"
+  h="$(jq -r .handle "$pf")"
+  [ "$h" = "$dir" ] || fail "$pf handle '$h' must equal dir name '$dir'"
+done
+[ "$found" = 1 ] || fail "no contributor profiles found"
+
+# bundles (now under contributors/*/bundles/)
+found=0
+for bj in "$ROOT"/contributors/*/bundles/*.json; do
+  [ -e "$bj" ] || continue
   found=1
   jq -e . "$bj" >/dev/null || fail "$bj is not valid JSON"
   jq -e 'has("name") and has("description") and (.plugins|type=="array") and (.hooks|type=="array") and (.config|type=="array")' "$bj" >/dev/null \
