@@ -1,0 +1,16 @@
+{
+  "name": "loadout-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test 'test/**/*.test.mjs'"
+  },
+  "dependencies": {
+    "astro": "^7.2.0",
+    "gray-matter": "^4.0.3",
+    "markdown-it": "^14.3.0"
+  }
+}

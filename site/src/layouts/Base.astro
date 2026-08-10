@@ -1,0 +1,28 @@
+---
+const { title } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const root = base.replace(/\/$/, '');
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title ? `${title} · loadout` : 'loadout'}</title>
+    <link rel="stylesheet" href={`${root}/styles.css`} />
+    <!-- GoatCounter: replace CODE once registered -->
+    <script
+      data-goatcounter="https://CODE.goatcounter.com/count"
+      async src="//gc.zgo.at/count.js"></script>
+  </head>
+  <body>
+    <nav class="top">
+      <a href={root + '/'}>loadout</a>
+      <a href={root + '/compare'}>compare</a>
+    </nav>
+    <slot />
+    <footer class="bot">
+      Community Claude Code setups · <a href="https://github.com/iamakbarsha1/loadout">source</a>
+    </footer>
+  </body>
+</html>

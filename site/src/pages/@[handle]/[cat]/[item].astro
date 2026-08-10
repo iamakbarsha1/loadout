@@ -1,0 +1,42 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { getItems, getTombstones, renderMarkdown, safeLinkUrl } from '../../../lib/content.js';
+
+export function getStaticPaths() {
+  const live = getItems().map(i => ({
+    params: { handle: i.handle, cat: i.category, item: i.name },
+    props: { item: i, tomb: null },
+  }));
+  const dead = getTombstones().map(t => {
+    const [cat, item] = t.id.split('/');
+    return { params: { handle: t.handle, cat, item }, props: { item: null, tomb: t } };
+  });
+  return [...live, ...dead];
+}
+
+const { item, tomb } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const src = item && safeLinkUrl(item.sourceUrl);
+const bodyHtml = item ? renderMarkdown(item.body) : '';
+---
+<Base title={item ? item.name : 'Removed'}>
+  <main>
+    <a class="back" href={base + `/@${Astro.params.handle}`}>← @{Astro.params.handle}</a>
+    {tomb ? (
+      <section class="tombstone">
+        <h1>{Astro.params.item} was removed</h1>
+        <p>{tomb.reason}</p>
+        {tomb.replacedBy && (
+          <p>Replaced by <a href={base + `/@${tomb.handle}/${tomb.replacedBy}`}>{tomb.replacedBy}</a>.</p>
+        )}
+      </section>
+    ) : (
+      <article>
+        <span class="cat">{item.category}</span>
+        <h1>{item.name}</h1>
+        {src && <p><a href={src} rel="noopener noreferrer">source ↗</a></p>}
+        <div class="prose" set:html={bodyHtml} />
+      </article>
+    )}
+  </main>
+</Base>

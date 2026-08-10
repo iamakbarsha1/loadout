@@ -6,3 +6,8 @@ __pycache__/
 
 # local claude-mem export (personal memory data — never publish)
 .claude-mem-export/
+
+# Astro site build artifacts
+site/node_modules/
+site/dist/
+site/.astro/
