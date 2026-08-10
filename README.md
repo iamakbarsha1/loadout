@@ -55,5 +55,3 @@ listed (non-`exclude`) in `sources.json` are ever synced.
 ## License
 
 CC-BY-4.0.
-</content>
-</invoke>
