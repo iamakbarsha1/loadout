@@ -1,0 +1,13 @@
+---
+const { shareTitle, copyText } = Astro.props;
+---
+<div class="social">
+  <span class="count" data-count hidden></span>
+  <button type="button" class="chip" data-share={shareTitle}>Share</button>
+  {copyText && (
+    <span class="copywrap">
+      <button type="button" class="chip" data-copy-setup>Copy setup</button>
+      <textarea data-setup hidden set:text={copyText}></textarea>
+    </span>
+  )}
+</div>

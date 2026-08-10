@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getContributors } from '../lib/content.js';
+import SocialBar from '../components/SocialBar.astro';
 
 export function getStaticPaths() {
   return getContributors().map(c => ({ params: { handle: c.handle }, props: { c } }));
@@ -12,6 +13,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   <main>
     <a class="back" href={base + '/'}>← browse</a>
     <h1>{c.displayName} <span class="by">@{c.handle}</span></h1>
+    <SocialBar shareTitle={c.displayName} />
     <p>{c.bio}</p>
     <ul class="links">
       {c.links.map(l => <li><a href={l.url} rel="noopener noreferrer">{l.label}</a></li>)}
