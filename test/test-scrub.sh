@@ -32,4 +32,23 @@ printf 'we work at supersecretcompanyname daily\n' > "$tmp/deny/b.md"
 ( cd "$tmp" && python3 "$ROOT/scripts/scrub.py" "deny" ); rc=$?
 [ "$rc" = 3 ] || fail "denylist survivor should exit 3, got $rc"
 
+# 3) sync-scrub copies only non-exclude allowlisted files, then scrubs.
+fakehome="$tmp/home"; mkdir -p "$fakehome/hooks"
+printf 'email me at real.person@example.com from /Users/realuser/x\n' > "$fakehome/CLAUDE.md"
+printf 'secret token ghp_FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE99\n' > "$fakehome/.credentials.json"  # exclude
+cat > "$tmp/sources.json" <<'EOF'
+{ "entries": [
+  { "path": "CLAUDE.md", "category": "config", "sensitivity": "needs-scrub" },
+  { "path": ".credentials.json", "category": "config", "sensitivity": "exclude" }
+] }
+EOF
+rm -rf "$tmp/staging"
+( cd "$tmp" && CLAUDE_HOME="$fakehome" SOURCES="$tmp/sources.json" \
+    STAGING="$tmp/staging" SCRUB="$ROOT/scripts/scrub.py" bash "$ROOT/scripts/sync-scrub.sh" ); rc=$?
+[ "$rc" = 0 ] || fail "sync of clean-after-scrub set should exit 0, got $rc"
+[ -f "$tmp/staging/CLAUDE.md" ] || fail "CLAUDE.md should be staged"
+[ -f "$tmp/staging/.credentials.json" ] && fail "excluded file must NOT be staged"
+grep -q 'real.person@example.com' "$tmp/staging/CLAUDE.md" && fail "email survived scrub in staging"
+grep -q '/Users/realuser' "$tmp/staging/CLAUDE.md" && fail "home path survived scrub in staging"
+
 echo "PASS: test-scrub"
