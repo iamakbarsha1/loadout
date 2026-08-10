@@ -36,4 +36,11 @@ bash "$ROOT/scripts/install.sh" guardrails --apply >/dev/null
 [ "$(cat "$home/settings.json")" = "$snap_s" ] || fail "second apply changed settings.json (not idempotent)"
 [ "$(cat "$home/CLAUDE.md")"    = "$snap_m" ] || fail "second apply changed CLAUDE.md (not idempotent)"
 
-echo "PASS: test-install (apply+idempotent)"
+# ---- remove restores the pre-install state ----
+bash "$ROOT/scripts/install.sh" --remove guardrails >/dev/null
+jq -e '(.hooks.PreToolUse // []) | map(select(._loadout=="guardrails")) | length==0' "$home/settings.json" >/dev/null \
+  || fail "remove should strip all guardrails hook groups"
+grep -qF 'loadout:guardrails:stop-slop' "$home/CLAUDE.md" && fail "config block not removed from CLAUDE.md"
+[ -f "$home/hooks/loadout/block-dangerous-git.sh" ] && fail "copied hook script not removed"
+
+echo "PASS: test-install"
