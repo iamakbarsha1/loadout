@@ -19,4 +19,21 @@ before="$(cat "$home/CLAUDE.md")"
 bash "$ROOT/scripts/install.sh" guardrails >/dev/null
 [ "$(cat "$home/CLAUDE.md")" = "$before" ] || fail "dry-run modified CLAUDE.md"
 
-echo "PASS: test-install (dry-run)"
+# ---- apply the merge bundle ----
+bash "$ROOT/scripts/install.sh" guardrails --apply >/dev/null
+
+jq -e '.hooks.PreToolUse | map(select(._loadout=="guardrails")) | length==1' "$home/settings.json" >/dev/null \
+  || fail "apply should add exactly one guardrails PreToolUse group"
+jq -e '.hooks.PreToolUse[] | select(._loadout=="guardrails") | .hooks[0].command | contains("__HOOKDIR__") | not' "$home/settings.json" >/dev/null \
+  || fail "__HOOKDIR__ token was not expanded in the merged command"
+[ -x "$home/hooks/loadout/block-dangerous-git.sh" ] || fail "hook script not copied/executable"
+grep -qF 'loadout:guardrails:stop-slop' "$home/CLAUDE.md" || fail "config block not appended"
+ls "$home"/settings.json.loadout.bak.* >/dev/null 2>&1 || fail "no settings.json backup created"
+
+# ---- idempotency: a second apply changes nothing ----
+snap_s="$(cat "$home/settings.json")"; snap_m="$(cat "$home/CLAUDE.md")"
+bash "$ROOT/scripts/install.sh" guardrails --apply >/dev/null
+[ "$(cat "$home/settings.json")" = "$snap_s" ] || fail "second apply changed settings.json (not idempotent)"
+[ "$(cat "$home/CLAUDE.md")"    = "$snap_m" ] || fail "second apply changed CLAUDE.md (not idempotent)"
+
+echo "PASS: test-install (apply+idempotent)"
