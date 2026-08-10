@@ -2,6 +2,8 @@
 import Base from '../layouts/Base.astro';
 import { getContributors } from '../lib/content.js';
 import SocialBar from '../components/SocialBar.astro';
+import Breadcrumb from '../components/Breadcrumb.astro';
+import RankedRow from '../components/RankedRow.astro';
 
 export function getStaticPaths() {
   return getContributors().map(c => ({ params: { handle: c.handle }, props: { c } }));
@@ -11,7 +13,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 <Base title={c.displayName}>
   <main>
-    <a class="back" href={base + '/'}>← browse</a>
+    <Breadcrumb segments={[{ label: '@' + c.handle }]} />
     <h1>{c.displayName} <span class="by">@{c.handle}</span></h1>
     <SocialBar shareTitle={c.displayName} />
     <p>{c.bio}</p>
@@ -32,14 +34,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
     )}
 
     <h2>Catalog</h2>
-    <ul class="grid">
+    <ol class="ranked">
       {c.items.map(i => (
-        <li class="card">
-          <a href={base + i.url}>
-            <span class="cat">{i.category}</span><h3>{i.name}</h3>
-          </a>
-        </li>
+        <RankedRow category={i.category} name={i.name} href={base + i.url} />
       ))}
-    </ul>
+    </ol>
   </main>
 </Base>
